@@ -1,0 +1,33 @@
+name: Build macOS
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            arch: apple-silicon
+          - os: macos-15-intel
+            arch: intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install customtkinter minecraft-launcher-lib pillow pyinstaller
+      - run: >
+          pyinstaller --windowed --name XsmpLauncher
+          --icon xsmp_icon.icns
+          --collect-all customtkinter
+          --hidden-import PIL._tkinter_finder
+          --add-data "xsmp_icon.ico:."
+          --add-data "Gemini_Generated_Image_6y8tom6y8tom6y8t.jpeg:."
+          xsmp_launcher_v2.py
+      - run: ditto -c -k --keepParent dist/XsmpLauncher.app XsmpLauncher-mac-${{ matrix.arch }}.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XsmpLauncher-mac-${{ matrix.arch }}
+          path: XsmpLauncher-mac-${{ matrix.arch }}.zip
